@@ -21,14 +21,14 @@
         <p class="text-xs text-slate-500">Preloved Things You Need</p>
       </a>
       <div class="flex items-center gap-2">
-        <a href="/admin-nugros-preloved.html"
+        <a href="./how-to-buy.html"
+           class="inline-flex items-center text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-full transition">
+          Cara Beli
+        </a>
+        <a href="./admin.html"
            class="inline-flex items-center text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-full transition">
           Admin
         </a>
-        <a href="./how-to-buy.html"
-   class="inline-flex items-center text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-full transition">
-  Cara Beli
-</a>
         <a id="wa-header" href="#" target="_blank" rel="noopener noreferrer"
            class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition">
           <span>Chat Admin</span>
@@ -45,13 +45,26 @@
       <section class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-sm">
         <div class="flex flex-col md:flex-row gap-3 md:items-center justify-between">
           <div class="relative flex-1">
-            <input id="searchInput" type="text" placeholder="Cari barang (mis: Canon, Sony, Printer)..."
+            <input id="searchInput" type="text" placeholder="Cari barang (mis: Canon, Sony, Sepatu, 1/64)..."
                    class="w-full pl-4 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <select id="categoryFilter" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
               <option value="All">Semua Kategori</option>
+            </select>
+
+            <select id="subcategoryFilter" class="hidden text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="All">Semua Sub-kategori</option>
+            </select>
+
+            <select id="scaleFilter" class="hidden text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="All">Semua Skala</option>
+              <option value="1/64">1/64</option>
+              <option value="1/43">1/43</option>
+              <option value="1/32">1/32</option>
+              <option value="1/24">1/24</option>
+              <option value="1/18">1/18</option>
             </select>
 
             <select id="statusFilter" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -149,7 +162,7 @@
 
   <footer class="bg-white border-t border-slate-200 mt-12">
     <div class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-500">
-      <p>Semua barang dicek sebelum kirim • COD / Rekber tersedia sesuai kesepakatan</p>
+      <p>Semua barang dicek sebelum kirim • COD Bekasi & Jakarta / Ekspedisi Luar Kota</p>
       <p class="mt-1">© 2026 Nugros Preloved</p>
     </div>
   </footer>
@@ -157,12 +170,9 @@
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    // ==========================================
-    // 1. KONFIGURASI TOKO & SUPABASE
-    // ==========================================
     const WHATSAPP_NUMBER = "6287845672727"; // Ganti dengan nomor WA lo (awalan 62)
     const SUPABASE_URL = "https://npharlenwrhpyaauitio.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_pbcDy_OUdm0lUsH6g9ittQ_YVMNH-pL"; // Paste publishable key lengkap lo
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_pbcDy_OUdm0lUsH6g9ittQ_YVMNH-pL";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
@@ -186,7 +196,9 @@
     const buildShareMessage = (p) => [
       `*${p.title}* (${p.id})`,
       `Harga: ${formatRupiah(p.price)}`,
-      `Status: ${p.status} | Grade: ${p.grade}`,
+      `Status: ${p.status} | Grade: ${p.grade || "Good"}`,
+      p.subcategory ? `Sub-kategori: ${p.subcategory}` : null,
+      p.scale ? `Skala: ${p.scale}` : null,
       `Kelengkapan: ${p.completeness || "-"}`,
       `Minus/Kondisi: ${p.defect || "-"}`,
       ``,
@@ -194,13 +206,15 @@
       ``,
       `Lihat foto & detail lengkap:`,
       getProductUrl(p.id)
-    ].join("\n");
+    ].filter(v => v !== null).join("\n");
 
     document.getElementById("wa-header").href = makeWaLink(
       "Halo, gue mau tanya-tanya soal barang preloved di Nugros Preloved."
     );
 
     const categoryFilter = document.getElementById("categoryFilter");
+    const subcategoryFilter = document.getElementById("subcategoryFilter");
+    const scaleFilter = document.getElementById("scaleFilter");
     const statusFilter = document.getElementById("statusFilter");
     const searchInput = document.getElementById("searchInput");
     const productGrid = document.getElementById("productGrid");
@@ -265,22 +279,69 @@
       if ([...categoryFilter.options].some(o => o.value === current)) {
         categoryFilter.value = current;
       }
+      updateDynamicFilters();
+    }
+
+    function updateDynamicFilters() {
+      const cat = categoryFilter.value;
+
+      if (cat !== "All") {
+        const subs = [...new Set(
+          products
+            .filter(p => p.category === cat && p.subcategory)
+            .map(p => p.subcategory)
+        )];
+
+        if (subs.length > 0) {
+          const currentSub = subcategoryFilter.value;
+          subcategoryFilter.innerHTML = '<option value="All">Semua Sub-kategori</option>';
+          subs.forEach(sub => {
+            const opt = document.createElement("option");
+            opt.value = sub;
+            opt.textContent = sub;
+            subcategoryFilter.appendChild(opt);
+          });
+          if ([...subcategoryFilter.options].some(o => o.value === currentSub)) {
+            subcategoryFilter.value = currentSub;
+          }
+          subcategoryFilter.classList.remove("hidden");
+        } else {
+          subcategoryFilter.value = "All";
+          subcategoryFilter.classList.add("hidden");
+        }
+      } else {
+        subcategoryFilter.value = "All";
+        subcategoryFilter.classList.add("hidden");
+      }
+
+      if (cat.toLowerCase() === "miniatur") {
+        scaleFilter.classList.remove("hidden");
+      } else {
+        scaleFilter.value = "All";
+        scaleFilter.classList.add("hidden");
+      }
     }
 
     function renderProducts() {
       const q = searchInput.value.toLowerCase().trim();
       const cat = categoryFilter.value;
+      const sub = subcategoryFilter.value;
+      const sc = scaleFilter.value;
       const st = statusFilter.value;
 
       const filtered = products.filter(p => {
         const matchQuery =
           (p.title || "").toLowerCase().includes(q) ||
           (p.category || "").toLowerCase().includes(q) ||
+          (p.subcategory || "").toLowerCase().includes(q) ||
+          (p.scale || "").toLowerCase().includes(q) ||
           (p.description || "").toLowerCase().includes(q) ||
           (p.id || "").toLowerCase().includes(q);
         const matchCat = cat === "All" || p.category === cat;
+        const matchSub = sub === "All" || (p.subcategory || "") === sub;
+        const matchScale = sc === "All" || (p.scale || "") === sc;
         const matchStatus = st === "All" || p.status === st;
-        return matchQuery && matchCat && matchStatus;
+        return matchQuery && matchCat && matchSub && matchScale && matchStatus;
       });
 
       resultCount.textContent = `Menampilkan ${filtered.length} unit`;
@@ -294,18 +355,20 @@
 
       filtered.forEach(p => {
         const imgUrl = (Array.isArray(p.images) && p.images[0]) || "https://via.placeholder.com/800x600?text=No+Image";
+        const metaLine = `${p.category}${p.subcategory ? ` › ${p.subcategory}` : ""}${p.scale ? ` • ${p.scale}` : ""} • ${p.id}`;
         const card = document.createElement("article");
         card.className = "bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col";
         card.innerHTML = `
           <a href="#${encodeURIComponent(p.id)}" class="relative aspect-[4/3] bg-slate-100 overflow-hidden block">
             <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-cover ${p.status === 'Sold' ? 'grayscale opacity-70' : ''}" />
-            <div class="absolute top-3 left-3 flex gap-1.5">
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
               <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${statusBadgeClass(p.status)}">${p.status}</span>
               <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/90 text-slate-800 border border-slate-200">${p.grade || "Good"}</span>
+              ${p.scale ? `<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-900/85 text-white">${p.scale}</span>` : ""}
             </div>
           </a>
           <div class="p-4 flex flex-col flex-1">
-            <p class="text-xs text-slate-500 mb-1">${p.category} • ${p.id}</p>
+            <p class="text-xs text-slate-500 mb-1">${metaLine}</p>
             <a href="#${encodeURIComponent(p.id)}" class="font-semibold text-slate-900 hover:text-emerald-700 line-clamp-2 leading-snug mb-2">${p.title}</a>
             <p class="text-xs text-slate-500 line-clamp-2 mb-4">${p.defect || "-"}</p>
             <div class="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
@@ -338,6 +401,8 @@
       document.getElementById("detailBadges").innerHTML = `
         <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${statusBadgeClass(product.status)}">${product.status}</span>
         <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Grade: ${product.grade || "Good"}</span>
+        ${product.subcategory ? `<span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${product.subcategory}</span>` : ""}
+        ${product.scale ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-900 text-white">Skala ${product.scale}</span>` : ""}
         <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${product.id}</span>
       `;
 
@@ -436,7 +501,12 @@
 
     window.addEventListener("hashchange", handleRoute);
     searchInput.addEventListener("input", renderProducts);
-    categoryFilter.addEventListener("change", renderProducts);
+    categoryFilter.addEventListener("change", () => {
+      updateDynamicFilters();
+      renderProducts();
+    });
+    subcategoryFilter.addEventListener("change", renderProducts);
+    scaleFilter.addEventListener("change", renderProducts);
     statusFilter.addEventListener("change", renderProducts);
 
     loadProducts();
