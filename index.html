@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preloved Store — Katalog Unit Ready</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900">Preloved<span class="text-emerald-600">.Hub</span></h1>
+        <p class="text-xs text-slate-500">Preloved Things You Need</p>
+      </div>
+      <a id="wa-header" href="#" target="_blank"
+         class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 rounded-full transition">
+        <span>Chat Admin</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
+
+    <!-- Filter & Search Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-sm">
+      <div class="flex flex-col md:flex-row gap-3 md:items-center justify-between">
+        <div class="relative flex-1">
+          <input id="searchInput" type="text" placeholder="Cari barang (mis: iPhone, Jaket, Helm)..."
+                 class="w-full pl-4 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="categoryFilter" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="All">Semua Kategori</option>
+          </select>
+
+          <select id="statusFilter" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="All">Semua Status</option>
+            <option value="Available">Available</option>
+            <option value="Booked">Booked</option>
+            <option value="Sold">Sold</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Info Bar -->
+    <div class="flex items-center justify-between mb-4">
+      <p id="resultCount" class="text-sm text-slate-600 font-medium">Menampilkan 0 unit</p>
+      <span class="text-xs text-slate-400">Klik kartu untuk lihat detail & foto</span>
+    </div>
+
+    <!-- Product Grid -->
+    <section id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Kartu produk di-render lewat JavaScript -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16">
+      <p class="text-slate-500 font-medium">Barang yang dicari nggak ketemu.</p>
+      <p class="text-sm text-slate-400 mt-1">Coba ganti kata kunci atau reset filter.</p>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-500">
+      <p>Semua barang dicek sebelum kirim • COD / Rekber tersedia sesuai kesepakatan</p>
+      <p class="mt-1">© 2026 Preloved.Hub</p>
+    </div>
+  </footer>
+
+  <!-- Modal Detail Produk -->
+  <div id="productModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <div class="p-4 sm:p-6">
+        <!-- Header Modal -->
+        <div class="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <div id="modalBadges" class="flex flex-wrap gap-2 mb-2"></div>
+            <h2 id="modalTitle" class="text-xl font-bold text-slate-900"></h2>
+            <p id="modalPrice" class="text-lg font-bold text-emerald-600 mt-1"></p>
+          </div>
+          <button id="closeModal" class="p-2 rounded-full hover:bg-slate-100 text-slate-500 transition" aria-label="Tutup">
+            ✕
+          </button>
+        </div>
+
+        <!-- Galeri Foto -->
+        <div class="mb-5">
+          <div class="aspect-video w-full overflow-hidden rounded-xl bg-slate-100 border border-slate-200">
+            <img id="modalMainImg" src="" alt="Foto Unit" class="w-full h-full object-cover" />
+          </div>
+          <div id="modalThumbnails" class="flex gap-2 mt-2 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Spesifikasi & Kondisi -->
+        <div class="space-y-4 text-sm">
+          <div>
+            <h3 class="font-semibold text-slate-900 mb-1">Deskripsi</h3>
+            <p id="modalDesc" class="text-slate-600 leading-relaxed"></p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <p class="text-xs text-slate-500 mb-1">Kelengkapan</p>
+              <p id="modalCompleteness" class="font-medium text-slate-800"></p>
+            </div>
+            <div class="bg-amber-50 rounded-xl p-3 border border-amber-200">
+              <p class="text-xs text-amber-700 mb-1">Catatan Kondisi / Minus</p>
+              <p id="modalDefect" class="font-medium text-amber-900"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="mt-6 pt-4 border-t border-slate-200 flex flex-col sm:flex-row gap-3">
+          <a id="modalWaBtn" href="#" target="_blank"
+             class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl transition">
+            Tanya / Beli via WhatsApp
+          </a>
+          <button id="closeModalBtn"
+                  class="px-5 py-3 rounded-xl border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. KONFIGURASI TOKO (GANTI DI SINI)
+    // ==========================================
+    const WHATSAPP_NUMBER = "6281234567890"; // Ganti dengan nomor WA lo (awalan 62)
+
+    // ==========================================
+    // 2. DATA KATALOG BARANG (GANTI / TAMBAH DI SINI)
+    // ==========================================
+    const products = [
+      {
+        id: "SKU-001",
+        title: "Sony WH-1000XM4 Black",
+        category: "Gadget",
+        price: 2450000,
+        status: "Available", // Available | Booked | Sold
+        grade: "Like New",
+        completeness: "Fullset (Unit, Hardcase, Kabel Audio, Kabel Charge, Box)",
+        defect: "Nggak ada minus fungsi. Earcup mulus 98%, jarang dipakai.",
+        description: "Headphone noise cancelling andalan. Baterai masih awet banget buat kerja atau commute.",
+        images: [
+          "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: "SKU-002",
+        title: "Jaket Denim Vintage Oversized (Size L)",
+        category: "Fashion",
+        price: 380000,
+        status: "Available",
+        grade: "Good",
+        completeness: "Unit jaket saja",
+        defect: "Ada pudar tipis alami di bagian kerah, kancing lengkap semua.",
+        description: "Bahan denim tebal, warna washed blue cakep banget buat layering harian.",
+        images: [
+          "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: "SKU-003",
+        title: "Mechanical Keyboard Keychron K2",
+        category: "Gadget",
+        price: 750000,
+        status: "Booked",
+        grade: "Good",
+        completeness: "Unit, Kabel Type-C, Keycap Mac/Win",
+        defect: "Box sedikit penyok, tombol spasi agak mengkilap pemakaian normal.",
+        description: "Brown switch tactile, enak banget buat ngetik lama di MacBook atau PC.",
+        images: [
+          "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: "SKU-004",
+        title: "Helm Half Face Touring Matte Black",
+        category: "Otomotif",
+        price: 420000,
+        status: "Sold",
+        grade: "Fair",
+        completeness: "Helm + Sarung helm",
+        defect: "Ada baret halus di visor luar, busa dalam baru dicuci bersih.",
+        description: "Cocok buat harian, ukuran L, pengait mikrolock aman dan kencang.",
+        images: [
+          "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=900&q=80"
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 3. LOGIC RENDER & INTERAKSI
+    // ==========================================
+    const formatRupiah = (num) => "Rp " + num.toLocaleString("id-ID");
+
+    const statusBadgeClass = (status) => {
+      if (status === "Available") return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      if (status === "Booked") return "bg-amber-100 text-amber-800 border-amber-200";
+      return "bg-slate-200 text-slate-600 border-slate-300";
+    };
+
+    const makeWaLink = (text) =>
+      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+
+    document.getElementById("wa-header").href = makeWaLink(
+      "Halo, gue mau tanya-tanya soal barang preloved di katalog lo."
+    );
+
+    // Populate kategori otomatis
+    const categoryFilter = document.getElementById("categoryFilter");
+    const uniqueCategories = [...new Set(products.map(p => p.category))];
+    uniqueCategories.forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      categoryFilter.appendChild(opt);
+    });
+
+    const productGrid = document.getElementById("productGrid");
+    const emptyState = document.getElementById("emptyState");
+    const resultCount = document.getElementById("resultCount");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+
+    function renderProducts() {
+      const q = searchInput.value.toLowerCase().trim();
+      const cat = categoryFilter.value;
+      const st = statusFilter.value;
+
+      const filtered = products.filter(p => {
+        const matchQuery = p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+        const matchCat = cat === "All" || p.category === cat;
+        const matchStatus = st === "All" || p.status === st;
+        return matchQuery && matchCat && matchStatus;
+      });
+
+      resultCount.textContent = `Menampilkan ${filtered.length} unit`;
+      productGrid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove("hidden");
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      filtered.forEach(p => {
+        const card = document.createElement("article");
+        card.className = "bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition cursor-pointer flex flex-col";
+        card.innerHTML = `
+          <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+            <img src="${p.images[0]}" alt="${p.title}" class="w-full h-full object-cover ${p.status === 'Sold' ? 'grayscale opacity-70' : ''}" />
+            <div class="absolute top-3 left-3 flex gap-1.5">
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ${statusBadgeClass(p.status)}">
+                ${p.status}
+              </span>
+              <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/90 text-slate-800 border border-slate-200">
+                ${p.grade}
+              </span>
+            </div>
+          </div>
+          <div class="p-4 flex flex-col flex-1">
+            <p class="text-xs text-slate-500 mb-1">${p.category} • ${p.id}</p>
+            <h3 class="font-semibold text-slate-900 line-clamp-2 leading-snug mb-2">${p.title}</h3>
+            <p class="text-xs text-slate-500 line-clamp-2 mb-4">${p.defect}</p>
+            <div class="mt-auto flex items-center justify-between pt-3 border-t border-slate-100">
+              <span class="text-base font-bold text-emerald-600">${formatRupiah(p.price)}</span>
+              <span class="text-xs font-medium text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">Lihat Detail →</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener("click", () => openModal(p));
+        productGrid.appendChild(card);
+      });
+    }
+
+    // Modal logic
+    const modal = document.getElementById("productModal");
+    const closeModal = () => modal.classList.add("hidden");
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+    function openModal(p) {
+      document.getElementById("modalTitle").textContent = p.title;
+      document.getElementById("modalPrice").textContent = formatRupiah(p.price);
+      document.getElementById("modalDesc").textContent = p.description;
+      document.getElementById("modalCompleteness").textContent = p.completeness;
+      document.getElementById("modalDefect").textContent = p.defect;
+
+      document.getElementById("modalBadges").innerHTML = `
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${statusBadgeClass(p.status)}">${p.status}</span>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Grade: ${p.grade}</span>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${p.id}</span>
+      `;
+
+      const mainImg = document.getElementById("modalMainImg");
+      mainImg.src = p.images[0];
+
+      const thumbs = document.getElementById("modalThumbnails");
+      thumbs.innerHTML = "";
+      p.images.forEach((imgUrl) => {
+        const t = document.createElement("img");
+        t.src = imgUrl;
+        t.className = "w-16 h-12 object-cover rounded-lg border border-slate-200 cursor-pointer hover:ring-2 hover:ring-emerald-500";
+        t.addEventListener("click", () => { mainImg.src = imgUrl; });
+        thumbs.appendChild(t);
+      });
+
+      const waBtn = document.getElementById("modalWaBtn");
+      if (p.status === "Sold") {
+        waBtn.textContent = "Unit Sudah Terjual (Sold)";
+        waBtn.className = "flex-1 text-center bg-slate-300 text-slate-600 font-semibold py-3 px-4 rounded-xl pointer-events-none";
+        waBtn.href = "#";
+      } else {
+        waBtn.textContent = "Tanya / Beli via WhatsApp";
+        waBtn.className = "flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl transition";
+        waBtn.href = makeWaLink(`Halo, gue tertarik sama unit ini:\n- ${p.title} (${p.id})\n- Harga: ${formatRupiah(p.price)}\nApakah masih available?`);
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    searchInput.addEventListener("input", renderProducts);
+    categoryFilter.addEventListener("change", renderProducts);
+    statusFilter.addEventListener("change", renderProducts);
+
+    renderProducts();
+  </script>
+</body>
+</html>
