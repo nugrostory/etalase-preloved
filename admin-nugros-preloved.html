@@ -14,7 +14,7 @@
     <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
       <div>
         <h1 class="text-lg font-bold">Nugros Preloved <span class="text-emerald-600">Admin</span></h1>
-        <p class="text-xs text-slate-500">Kelola stok, upload foto, & status unit</p>
+        <p class="text-xs text-slate-500">Kelola stok, sub-kategori, skala, foto, & status unit</p>
       </div>
       <div class="flex items-center gap-2">
         <a href="./index.html" class="text-sm px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100">Lihat Katalog</a>
@@ -71,7 +71,7 @@
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="text-xs text-slate-500">Kategori</label>
-              <input id="category" required placeholder="Gadget" class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+              <input id="category" required placeholder="Fashion" class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-xl" />
             </div>
             <div>
               <label class="text-xs text-slate-500">Status</label>
@@ -84,6 +84,24 @@
             <div>
               <label class="text-xs text-slate-500">Grade</label>
               <input id="grade" value="Good" class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs text-slate-500">Sub-kategori</label>
+              <input id="subcategory" placeholder="Baju / Sepatu / Topi" class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">Skala (Miniatur)</label>
+              <select id="scale" class="w-full mt-1 px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                <option value="">-</option>
+                <option value="1/64">1/64</option>
+                <option value="1/43">1/43</option>
+                <option value="1/32">1/32</option>
+                <option value="1/24">1/24</option>
+                <option value="1/18">1/18</option>
+              </select>
             </div>
           </div>
 
@@ -139,7 +157,7 @@
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
     const SUPABASE_URL = "https://npharlenwrhpyaauitio.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_pbcDy_OUdm0lUsH6g9ittQ_YVMNH-pL"; // Paste publishable key lengkap lo
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_pbcDy_OUdm0lUsH6g9ittQ_YVMNH-pL";
     const BUCKET = "product-images";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -166,6 +184,7 @@
       document.getElementById("productForm").reset();
       document.getElementById("sku").disabled = false;
       document.getElementById("grade").value = "Good";
+      document.getElementById("scale").value = "";
       formMsg.textContent = "";
     }
 
@@ -185,12 +204,13 @@
       adminList.innerHTML = "";
 
       cachedProducts.forEach(p => {
+        const meta = `${p.category}${p.subcategory ? ` › ${p.subcategory}` : ""}${p.scale ? ` • ${p.scale}` : ""}`;
         const row = document.createElement("div");
         row.className = "flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200";
         row.innerHTML = `
           <div>
             <p class="font-semibold text-sm">${p.title} <span class="text-xs text-slate-400">(${p.id})</span></p>
-            <p class="text-xs text-slate-500">Rp ${Number(p.price || 0).toLocaleString("id-ID")} • ${p.category}</p>
+            <p class="text-xs text-slate-500">Rp ${Number(p.price || 0).toLocaleString("id-ID")} • ${meta}</p>
           </div>
           <div class="flex items-center gap-2">
             <select data-status-id="${p.id}" class="text-xs border border-slate-200 rounded-lg px-2 py-1.5">
@@ -224,6 +244,8 @@
           document.getElementById("price").value = p.price;
           document.getElementById("title").value = p.title;
           document.getElementById("category").value = p.category;
+          document.getElementById("subcategory").value = p.subcategory || "";
+          document.getElementById("scale").value = p.scale || "";
           document.getElementById("status").value = p.status;
           document.getElementById("grade").value = p.grade || "Good";
           document.getElementById("completeness").value = p.completeness || "";
@@ -272,6 +294,8 @@
         id: document.getElementById("sku").value.trim(),
         title: document.getElementById("title").value.trim(),
         category: document.getElementById("category").value.trim(),
+        subcategory: document.getElementById("subcategory").value.trim(),
+        scale: document.getElementById("scale").value,
         price: Number(document.getElementById("price").value) || 0,
         status: document.getElementById("status").value,
         grade: document.getElementById("grade").value.trim() || "Good",
