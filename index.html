@@ -81,12 +81,16 @@
           ← Kembali ke Katalog
         </button>
 
-        <div class="flex items-center gap-2">
-          <button id="shareDetailBtn" type="button"
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="copyDetailBtn" type="button"
                   class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl transition">
-            Share Link
+            Copy Info + Link
           </button>
-          <span id="shareFeedback" class="text-xs font-medium text-emerald-700 hidden">Link tersalin!</span>
+          <button id="shareDetailBtn" type="button"
+                  class="inline-flex items-center gap-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-xl transition">
+            Share Produk
+          </button>
+          <span id="shareFeedback" class="text-xs font-medium text-emerald-700 hidden">Detail & link tersalin!</span>
         </div>
       </div>
 
@@ -128,7 +132,11 @@
                  class="w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl transition">
                 Tanya / Beli via WhatsApp
               </a>
-              <p id="detailUrlPreview" class="text-[11px] text-slate-400 break-all text-center"></p>
+              <a id="shareWaBtn" href="#" target="_blank" rel="noopener noreferrer"
+                 class="w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-4 rounded-xl transition text-sm">
+                Forward Detail ke WhatsApp
+              </a>
+              <p id="detailUrlPreview" class="text-[11px] text-slate-400 break-all text-center mt-1"></p>
             </div>
           </div>
         </div>
@@ -266,7 +274,7 @@
     ];
 
     // ==========================================
-    // 3. LOGIC RENDER, ROUTING & SHARE
+    // 3. LOGIC RENDER, ROUTING & SHARE DETAIL
     // ==========================================
     const formatRupiah = (num) => "Rp " + num.toLocaleString("id-ID");
 
@@ -281,6 +289,22 @@
 
     const getProductUrl = (id) =>
       `${window.location.origin}${window.location.pathname}#${encodeURIComponent(id)}`;
+
+    // Format teks share lengkap berisi produk dan detailnya
+    const buildShareMessage = (p) => {
+      return [
+        `*${p.title}* (${p.id})`,
+        `Harga: ${formatRupiah(p.price)}`,
+        `Status: ${p.status} | Grade: ${p.grade}`,
+        `Kelengkapan: ${p.completeness}`,
+        `Minus/Kondisi: ${p.defect}`,
+        ``,
+        `Deskripsi: ${p.description}`,
+        ``,
+        `Lihat foto & detail lengkap:`,
+        getProductUrl(p.id)
+      ].join("\n");
+    };
 
     document.getElementById("wa-header").href = makeWaLink(
       "Halo, gue mau tanya-tanya soal barang preloved di Nugros Preloved."
@@ -305,6 +329,49 @@
     const shareFeedback = document.getElementById("shareFeedback");
 
     let activeProduct = null;
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+    }
+
+    async function shareProduct(product, triggerEl, forceCopyOnly = false) {
+      const url = getProductUrl(product.id);
+      const message = buildShareMessage(product);
+
+      if (!forceCopyOnly && navigator.share) {
+        try {
+          await navigator.share({
+            title: `${product.title} — Nugros Preloved`,
+            text: message,
+            url
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      await copyText(message);
+
+      if (triggerEl) {
+        const prev = triggerEl.textContent;
+        triggerEl.textContent = "Tersalin!";
+        setTimeout(() => { triggerEl.textContent = prev; }, 1600);
+      }
+      shareFeedback.classList.remove("hidden");
+      setTimeout(() => shareFeedback.classList.add("hidden"), 2000);
+    }
 
     function renderProducts() {
       const q = searchInput.value.toLowerCase().trim();
@@ -375,39 +442,6 @@
       });
     }
 
-    async function shareProduct(product, triggerEl) {
-      const url = getProductUrl(product.id);
-      const shareText = `${product.title} (${formatRupiah(product.price)}) — Nugros Preloved`;
-
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: product.title, text: shareText, url });
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
-      }
-
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch (_) {
-        const input = document.createElement("input");
-        input.value = url;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand("copy");
-        document.body.removeChild(input);
-      }
-
-      if (triggerEl) {
-        const prev = triggerEl.textContent;
-        triggerEl.textContent = "Tersalin!";
-        setTimeout(() => { triggerEl.textContent = prev; }, 1600);
-      }
-      shareFeedback.classList.remove("hidden");
-      setTimeout(() => shareFeedback.classList.add("hidden"), 1800);
-    }
-
     function showDetail(product) {
       activeProduct = product;
       document.title = `${product.title} — Nugros Preloved`;
@@ -452,6 +486,10 @@
         );
       }
 
+      // Tombol forward/share detail ke WA (tanpa harus nempel nomor admin)
+      document.getElementById("shareWaBtn").href =
+        `https://wa.me/?text=${encodeURIComponent(buildShareMessage(product))}`;
+
       document.getElementById("detailUrlPreview").textContent = getProductUrl(product.id);
 
       catalogView.classList.add("hidden");
@@ -491,8 +529,12 @@
       showCatalog();
     });
 
-    document.getElementById("shareDetailBtn").addEventListener("click", () => {
-      if (activeProduct) shareProduct(activeProduct);
+    document.getElementById("shareDetailBtn").addEventListener("click", (e) => {
+      if (activeProduct) shareProduct(activeProduct, e.currentTarget, false);
+    });
+
+    document.getElementById("copyDetailBtn").addEventListener("click", (e) => {
+      if (activeProduct) shareProduct(activeProduct, e.currentTarget, true);
     });
 
     window.addEventListener("hashchange", handleRoute);
